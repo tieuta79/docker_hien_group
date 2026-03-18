@@ -1,0 +1,55 @@
+version: '3.8' # Sử dụng phiên bản 3.8 của Docker Compose
+
+services:
+  php:
+    build:
+      context: ./php # Build image từ thư mục ./php
+    volumes:
+      - ../source:/var/www/html # Mount thư mục source vào /var/www/html trong container
+    working_dir: /var/www/html # Đặt thư mục làm việc trong container là /var/www/html
+    networks:
+      - laravel # Gắn container này vào mạng "laravel"
+
+  nginx:
+    build:
+      context: ./nginx # Build image từ thư mục ./nginx
+    volumes:
+      - ../source:/var/www/html # Mount thư mục source vào /var/www/html trong container
+    ports:
+      - "85:85" # Map cổng 85 của container sang cổng 85 trên máy host (tous_les_temps)
+      - "86:86" # Map cổng 86 của container sang cổng 86 trên máy host (tuan_nguyen_studio)
+    depends_on:
+      - php # Đảm bảo container PHP khởi động trước Nginx
+    networks:
+      - laravel # Gắn container này vào mạng "laravel"
+
+  mysql:
+    build:
+      context: ./mysql # Build image từ thư mục ./mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 1qa2ws3ed # Mật khẩu root cho MySQL
+      MYSQL_DATABASE: tous_les_temps # Tên database sẽ được tạo
+      MYSQL_USER: tous_les_temps # Tên người dùng MySQL
+      MYSQL_PASSWORD: 1qa2ws3ed # Mật khẩu của người dùng MySQL
+    volumes:
+      - mysql_data:/var/lib/mysql # Lưu trữ dữ liệu MySQL vào volume "mysql_data"
+    ports:
+      - "4004:3306" # Map cổng 3306 của container sang cổng 3306 trên máy host
+    networks:
+      - laravel # Gắn container này vào mạng "laravel"
+
+  node:
+    build:
+      context: ./node # Build image từ thư mục ./node
+    working_dir: /var/www/html # Đặt thư mục làm việc trong container là /var/www/html
+    volumes:
+      - ../source:/var/www/html # Mount thư mục source vào /var/www/html trong container
+    networks:
+      - laravel # Gắn container này vào mạng "laravel"
+
+volumes:
+  mysql_data: # Volume lưu trữ dữ liệu của MySQL
+
+networks:
+  laravel:
+    driver: bridge # Sử dụng kiểu mạng bridge để các container giao tiếp với nhau
